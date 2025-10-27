@@ -1,0 +1,110 @@
+services:
+  trino-coordinator:
+    image: trinodb/trino:${TRINO_VERSION}
+    container_name: trino-coordinator
+    hostname: trino-coordinator
+    networks:
+      - trino-network
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/coordinator/config.properties:/etc/trino/config.properties
+      - ./trino/coordinator/jvm.config:/etc/trino/jvm.config
+      - ./trino/coordinator/log.properties:/etc/trino/log.properties
+      - ./trino/coordinator/node.properties:/etc/trino/node.properties
+      - ./trino/catalog:/etc/trino/catalog
+      - trino-coordinator-data:/data/trino
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: 4
+          memory: 16G
+        reservations:
+          cpus: 2
+          memory: 8G
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://trino-coordinator:8080/v1/info" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  trino-worker-1:
+    image: trinodb/trino:${TRINO_VERSION}
+    container_name: trino-worker-1
+    hostname: trino-worker-1
+    networks:
+      - trino-network
+    env_file:
+      - .env
+    volumes:
+      - ./trino/worker-1/config.properties:/etc/trino/config.properties
+      - ./trino/worker-1/jvm.config:/etc/trino/jvm.config
+      - ./trino/worker-1/log.properties:/etc/trino/log.properties
+      - ./trino/worker-1/node.properties:/etc/trino/node.properties
+      - ./trino/catalog:/etc/trino/catalog
+      - trino-worker-1-data:/data/trino
+    restart: always
+    depends_on:
+      - trino-coordinator
+    deploy:
+      resources:
+        limits:
+          cpus: 4
+          memory: 16G
+        reservations:
+          cpus: 2
+          memory: 8G
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://trino-worker-1:8080/v1/info" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  trino-worker-2:
+    image: trinodb/trino:${TRINO_VERSION}
+    container_name: trino-worker-2
+    hostname: trino-worker-2
+    networks:
+      - trino-network
+    env_file:
+      - .env
+    volumes:
+      - ./trino/worker-2/config.properties:/etc/trino/config.properties
+      - ./trino/worker-2/jvm.config:/etc/trino/jvm.config
+      - ./trino/worker-2/log.properties:/etc/trino/log.properties
+      - ./trino/worker-2/node.properties:/etc/trino/node.properties
+      - ./trino/catalog:/etc/trino/catalog
+      - trino-worker-2-data:/data/trino
+    restart: always
+    depends_on:
+      - trino-coordinator
+    deploy:
+      resources:
+        limits:
+          cpus: 4
+          memory: 16G
+        reservations:
+          cpus: 2
+          memory: 8G
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://trino-worker-2:8080/v1/info" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  trino-coordinator-data:
+  trino-worker-1-data:
+  trino-worker-2-data:
+
+networks:
+  trino-network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 9000
+    ipam:
+      config:
+        - subnet: 172.15.0.0/16
